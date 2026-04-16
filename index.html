@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Green Planet </title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://unpkg.com/three@0.158.0/build/three.min.js"></script>
+
+<style>
+
+/* ================= RESET ================= */
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial;
+}
+
+body{
+background:black;
+color:white;
+overflow-x:hidden;
+}
+
+/* ================= BACKGROUND ================= */
+#bg{
+position:fixed;
+width:100%;
+height:100%;
+object-fit:cover;
+z-index:-3;
+filter:blur(3px) brightness(0.35) contrast(1.2);
+}
+
+.overlay{
+position:fixed;
+width:100%;
+height:100%;
+background:radial-gradient(circle,rgba(0,0,0,0.4),rgba(0,0,0,0.95));
+z-index:-2;
+}
+
+/* ================= NAV ================= */
+nav{
+position:fixed;
+top:0;
+width:100%;
+display:flex;
+justify-content:space-between;
+padding:15px 40px;
+background:rgba(0,0,0,0.5);
+backdrop-filter:blur(10px);
+z-index:10;
+}
+
+.logo{
+font-size:26px;
+font-weight:bold;
+}
+.logo span{color:#22c55e}
+
+/* ================= HERO ================= */
+.hero{
+padding-top:120px;
+text-align:center;
+}
+
+.hero h1{
+font-size:45px;
+}
+
+.hero span{
+color:#22c55e;
+}
+
+.hero p{
+color:#bbb;
+margin-top:10px;
+}
+
+/* ================= EARTH ================= */
+#earth{
+width:100%;
+height:420px;
+margin-top:20px;
+}
+
+/* ================= TEXT SECTION ================= */
+.text-section{
+max-width:900px;
+margin:auto;
+padding:40px;
+line-height:1.8;
+color:#ddd;
+}
+
+.text-section h2{
+color:#22c55e;
+margin-top:20px;
+}
+
+/* ================= GRID ================= */
+.container{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+gap:20px;
+padding:40px;
+max-width:1200px;
+margin:auto;
+}
+
+/* ================= CARD ================= */
+.card{
+background:rgba(255,255,255,0.06);
+border:1px solid rgba(255,255,255,0.1);
+border-radius:15px;
+padding:20px;
+transition:0.3s;
+}
+
+.card:hover{
+transform:translateY(-10px);
+border-color:#22c55e;
+box-shadow:0 0 20px #22c55e55;
+}
+
+.card h2{
+color:#22c55e;
+margin-bottom:10px;
+}
+
+.card p{
+color:#ccc;
+font-size:14px;
+line-height:1.6;
+}
+
+/* ================= MAP ================= */
+#map{
+height:350px;
+border-radius:15px;
+}
+
+/* ================= CHAT ================= */
+.ai-btn{
+position:fixed;
+bottom:20px;
+right:20px;
+background:#22c55e;
+border:none;
+padding:15px;
+border-radius:50%;
+cursor:pointer;
+}
+
+.chat{
+position:fixed;
+bottom:80px;
+right:20px;
+width:300px;
+background:#111827;
+border-radius:15px;
+display:none;
+flex-direction:column;
+overflow:hidden;
+}
+
+.chat-header{
+background:#22c55e;
+color:black;
+padding:10px;
+font-weight:bold;
+}
+
+.chat-body{
+height:200px;
+overflow:auto;
+padding:10px;
+}
+
+.chat input{
+width:100%;
+padding:10px;
+border:none;
+}
+
+.chat button{
+width:100%;
+padding:10px;
+background:#22c55e;
+border:none;
+cursor:pointer;
+}
+
+/* FOOTER */
+footer{
+text-align:center;
+padding:20px;
+color:#aaa;
+}
+
+/* CANVAS */
+canvas{width:100%;height:200px;}
+
+</style>
+</head>
+
+<body>
+
+<!-- SOLAR SYSTEM BACKGROUND -->
+<img id="bg" src="https://images.unsplash.com/photo-1462331940025-496dfbfc7564">
+<div class="overlay"></div>
+
+<!-- NAV -->
+<nav>
+<div class="logo"><span>Green</span> Planet</div>
+<div>Final Climate System</div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+<h1>🌍 FINAL <span> SYSTEM</span></h1>
+<p>Earth climate change</p>
+</div>
+
+<!-- EARTH 3D -->
+<div id="earth"></div>
+
+<!-- TEXT CONTENT -->
+<div class="text-section">
+
+<h2>🌍 Climate Change Explained</h2>
+<p>Climate change is the long-term change in Earth's weather patterns caused mainly by human activities like burning fossil fuels and deforestation.</p>
+
+<h2>🔥 Causes</h2>
+<p>Fossil fuels, factories, transportation, deforestation, and energy consumption.</p>
+
+<h2>🌊 Effects</h2>
+<p>Sea level rise, extreme weather, melting ice, biodiversity loss, and global warming.</p>
+
+<h2>🌱 Solutions</h2>
+<p>Renewable energy, recycling, reducing emissions, planting trees, and sustainable living.</p>
+
+</div>
+
+<!-- DASHBOARD -->
+<div class="container">
+
+<div class="card">
+<h2>CO₂ Levels</h2>
+<canvas id="co2"></canvas>
+</div>
+
+<div class="card">
+<h2>Temperature Rise</h2>
+<canvas id="temp"></canvas>
+</div>
+
+<div class="card">
+<h2>Air Pollution</h2>
+<canvas id="air"></canvas>
+</div>
+
+<div class="card">
+<h2>Waste Impact</h2>
+<canvas id="waste"></canvas>
+</div>
+
+<div class="card">
+<h2>🌍 Global Map</h2>
+<div id="map"></div>
+</div>
+
+<!-- EXTRA CARDS -->
+<div class="card"><h2>🌡️ Temperature Index</h2><p>Earth warming faster than ever.</p></div>
+<div class="card"><h2>🌊 Sea Level Rise</h2><p>Melting ice increases ocean levels.</p></div>
+<div class="card"><h2>🌲 Deforestation</h2><p>Forests disappearing rapidly every year.</p></div>
+<div class="card"><h2>🏭 Pollution Impact</h2><p>Factories are major CO₂ contributors.</p></div>
+<div class="card"><h2>🚗 Transport Emissions</h2><p>Vehicles increase greenhouse gases.</p></div>
+<div class="card"><h2>⚡ Renewable Energy</h2><p>Clean energy is rising globally.</p></div>
+
+</div>
+
+<!-- CHAT -->
+<button class="ai-btn" onclick="toggleChat()">🤖</button>
+
+<div class="chat" id="chat">
+
+<div class="chat-header">AI Climate Assistant</div>
+
+<div class="chat-body" id="box">
+<div>🤖 Ask anything about Earth</div>
+</div>
+
+<input id="input">
+<button onclick="send()">Send</button>
+
+</div>
+
+<footer>
+© 2026 Green Planet Final GOD MODE
+</footer>
+
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<script>
+
+/* ================= CHARTS ================= */
+new Chart(document.getElementById("co2"),{
+type:"bar",
+data:{labels:["2015","2017","2019","2021","2023","2025"],
+datasets:[{data:[400,410,420,435,450,470],backgroundColor:"#22c55e"}]}
+});
+
+new Chart(document.getElementById("temp"),{
+type:"line",
+data:{labels:["2015","2017","2019","2021","2023","2025"],
+datasets:[{data:[1.0,1.1,1.2,1.3,1.5,1.7],borderColor:"#38bdf8"}]}
+});
+
+new Chart(document.getElementById("air"),{
+type:"line",
+data:{labels:["2015","2017","2019","2021","2023","2025"],
+datasets:[{data:[120,140,170,190,210,240],borderColor:"#22c55e"}]}
+});
+
+new Chart(document.getElementById("waste"),{
+type:"doughnut",
+data:{labels:["Plastic","Organic","Metal","Other"],
+datasets:[{data:[40,25,15,20],
+backgroundColor:["#22c55e","#38bdf8","#f59e0b","#ef4444"]}]}
+});
+
+/* ================= EARTH 3D ================= */
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(75,window.innerWidth/420,0.1,1000);
+const renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});
+
+renderer.setSize(window.innerWidth,420);
+document.getElementById("earth").appendChild(renderer.domElement);
+
+const geo=new THREE.SphereGeometry(2.2,60,60);
+
+const tex=new THREE.TextureLoader().load(
+"https://threejs.org/examples/textures/land_ocean_ice_cloud_2048.jpg"
+);
+
+const mat=new THREE.MeshBasicMaterial({map:tex});
+
+const earth=new THREE.Mesh(geo,mat);
+scene.add(earth);
+
+camera.position.z=5;
+
+function animate(){
+requestAnimationFrame(animate);
+earth.rotation.y+=0.0025;
+renderer.render(scene,camera);
+}
+animate();
+
+/* ================= MAP ================= */
+let map=L.map('map').setView([20,0],2);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+attribution:'© OpenStreetMap'
+}).addTo(map);
+
+[
+[28,77,"Delhi"],
+[40,116,"Beijing"],
+[34,-118,"California"],
+[-6,106,"Indonesia"]
+].forEach(p=>{
+L.circleMarker([p[0],p[1]],{radius:8,color:"#22c55e"})
+.addTo(map).bindPopup(p[2]);
+});
+
+/* ================= CHAT ================= */
+function toggleChat(){
+let c=document.getElementById("chat");
+c.style.display=c.style.display==="flex"?"none":"flex";
+}
+
+function send(){
+let i=document.getElementById("input");
+let b=document.getElementById("box");
+
+let t=i.value;
+if(!t) return;
+
+b.innerHTML+=`<div>🧑‍💻 You: ${t}</div>`;
+
+let r="Ask about climate 🌍";
+
+if(t.includes("co2")) r="CO₂ is increasing due to fossil fuels.";
+if(t.includes("heat")) r="Global warming is accelerating.";
+if(t.includes("solution")) r="Use renewable energy.";
+
+setTimeout(()=>{
+b.innerHTML+=`<div>🤖 AI: ${r}</div>`;
+b.scrollTop=b.scrollHeight;
+},500);
+
+i.value="";
+}
+
+</script>
+
+</body>
+</html>
